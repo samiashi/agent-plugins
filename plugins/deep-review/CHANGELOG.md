@@ -4,6 +4,12 @@ All notable changes to the deep-review plugin. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-22
+
+### Fixed
+
+- `/deep-review:setup` no longer overwrites a pre-pull-request block in `~/.claude/CLAUDE.md` that you have edited. It shows the difference and asks first.
+
 ## [1.3.0] - 2026-11-24
 
 ### Added
@@ -106,7 +112,8 @@ First public release.
 - `/deep-review:auto`, a scheduled pass over review requests and follow-ups.
 - `/deep-review:setup`.
 
-[Unreleased]: https://github.com/samiashi/agent-plugins/compare/deep-review--v1.3.0...HEAD
+[Unreleased]: https://github.com/samiashi/agent-plugins/compare/deep-review--v1.3.1...HEAD
+[1.3.1]: https://github.com/samiashi/agent-plugins/releases/tag/deep-review--v1.3.1
 [1.3.0]: https://github.com/samiashi/agent-plugins/releases/tag/deep-review--v1.3.0
 [1.2.3]: https://github.com/samiashi/agent-plugins/releases/tag/deep-review--v1.2.3
 [1.2.2]: https://github.com/samiashi/agent-plugins/releases/tag/deep-review--v1.2.2
