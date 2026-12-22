@@ -4,6 +4,18 @@ All notable changes to the deep-review plugin. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-22
+
+### Changed
+
+- The review skill loads the rules for posting on a pull request only in comment mode. They moved to their own file, so fix and report runs start with about a third less text.
+- Your own instructions on how many finders or rounds to run, or whether to review the fix diff, take precedence over the skill. The report says what they skipped.
+- The fix-diff review no longer reverts a fix to prove its regression test can fail when the test's failing output from before the fix already shows it. It still does when that output is missing or the test changed afterwards.
+
+### Fixed
+
+- In Codex, fixer subagents are now told not to stage, commit or push, and to run only the tests that cover their fix, once. Claude Code's fixers already were.
+
 ## [1.3.1] - 2026-12-22
 
 ### Fixed
@@ -112,7 +124,8 @@ First public release.
 - `/deep-review:auto`, a scheduled pass over review requests and follow-ups.
 - `/deep-review:setup`.
 
-[Unreleased]: https://github.com/samiashi/agent-plugins/compare/deep-review--v1.3.1...HEAD
+[Unreleased]: https://github.com/samiashi/agent-plugins/compare/deep-review--v1.4.0...HEAD
+[1.4.0]: https://github.com/samiashi/agent-plugins/releases/tag/deep-review--v1.4.0
 [1.3.1]: https://github.com/samiashi/agent-plugins/releases/tag/deep-review--v1.3.1
 [1.3.0]: https://github.com/samiashi/agent-plugins/releases/tag/deep-review--v1.3.0
 [1.2.3]: https://github.com/samiashi/agent-plugins/releases/tag/deep-review--v1.2.3

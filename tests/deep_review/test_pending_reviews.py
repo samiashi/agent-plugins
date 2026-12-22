@@ -37,7 +37,7 @@ NOW = dt.datetime(2026, 11, 11, 12, 0, tzinfo=dt.UTC)
 MARKED = pr_mod.MARKER + ": the cache key ignores the tenant."
 READY = "Reviewed at a1a1a1a. No blocking issues; ready for approval. 0 non-blocking comments inline."
 COMMENT_ONLY = "No verdict: required check `ci` is failing. 1 non-blocking finding inline."
-SKILL = REPO_ROOT / "plugins/deep-review/skills/review/SKILL.md"
+COMMENT_MODE = REPO_ROOT / "plugins/deep-review/skills/review/comment-mode.md"
 
 
 def marked_body(text, kind):
@@ -464,19 +464,19 @@ class EvaluateTests(unittest.TestCase):
         self.assertIsNone(pr_mod.awaiting(review(body="no line")))
 
     def test_skill_documents_every_awaiting_kind_and_the_read_at_line(self):
-        text = SKILL.read_text()
+        text = COMMENT_MODE.read_text()
         for kind in pr_mod.AWAITING_KINDS:
             self.assertIn(f"`{kind}`", text)
         self.assertIn("<!-- deep-review-awaiting:", text)
         self.assertIn("<!-- deep-review-read-at:", text)
 
     def test_skill_opens_intent_questions_with_the_marker_the_scanner_reads(self):
-        text = SKILL.read_text()
-        section = text[text.index("*Intent questions.*") :]
+        text = COMMENT_MODE.read_text()
+        section = text[text.index("## Intent questions") :]
         self.assertIn(f'"{pr_mod.MARKER}:"', section[:3000])
 
     def test_skill_documents_every_verdict_marker_the_scanner_reads(self):
-        text = SKILL.read_text()
+        text = COMMENT_MODE.read_text()
         for kind in pr_mod.VERDICT_KINDS:
             self.assertIn(f"<!-- deep-review-verdict: {kind} -->", text)
 
