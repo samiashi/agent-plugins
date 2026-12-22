@@ -6,7 +6,7 @@ substitutions (${CLAUDE_PLUGIN_ROOT}, ${CLAUDE_PLUGIN_DATA}, ${user_config.*},
 $ARGUMENTS) and has none of its session tools, so each is rewritten here.
 Every replacement must match exactly once: an edit to skills/ that breaks one
 fails the build instead of shipping a half-ported skill. A skill's other Markdown
-files are rendered too.
+files are rendered too, and generated files whose source is gone are removed.
 
     python3 scripts/build_codex_skills.py           # write codex-skills/
     python3 scripts/build_codex_skills.py --check   # fail if codex-skills/ is stale
@@ -128,7 +128,7 @@ SPECIFIC = {
 }
 
 LEFTOVERS = re.compile(
-    r"\$\{|\$ARGUMENTS|ToolSearch|PushNotification|ScheduleWakeup|Skill tool|mcp__|deep-review:(?:review|setup|auto|finder|verifier|triager|fixer)|/config"
+    r"\$\{|\$ARGUMENTS|ToolSearch|PushNotification|ScheduleWakeup|AskUserQuestion|SendMessage|Skill tool|mcp__|deep-review:(?:design|review|setup|auto|finder|verifier|triager|fixer)|/config"
 )
 
 
@@ -178,6 +178,13 @@ def main() -> int:
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(rendered)
+    # A generated file whose source was renamed or deleted would keep shipping to Codex.
+    for path in sorted(TARGET.rglob("*")):
+        if path.is_file() and not path.name.startswith(".") and path not in outputs:
+            if check:
+                stale.append(str(path.relative_to(ROOT)))
+            else:
+                path.unlink()
     if stale:
         print("Stale, rerun scripts/build_codex_skills.py: " + ", ".join(stale))
         return 1

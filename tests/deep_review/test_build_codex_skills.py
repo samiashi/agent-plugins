@@ -73,6 +73,35 @@ class ReferenceFileTests(unittest.TestCase):
                     self.run_build()
                 self.assertIn(message, str(caught.exception.code))
 
+    def test_check_reports_a_file_that_was_never_generated(self):
+        self.assertEqual(self.run_build()[0], 0)
+        self.write("demo/deep/more.md", "Nested.\n")
+        code, output = self.run_build("--check")
+        self.assertEqual(code, 1)
+        self.assertIn("demo/deep/more.md", output)
+
+    def test_removes_generated_files_whose_source_is_gone(self):
+        self.write("demo/more.md", "First.\n")
+        self.assertEqual(self.run_build()[0], 0)
+        (self.source / "demo/more.md").unlink()
+
+        code, output = self.run_build("--check")
+        self.assertEqual(code, 1)
+        self.assertIn("demo/more.md", output)
+        self.assertTrue((self.target / "demo/more.md").exists())
+
+        self.assertEqual(self.run_build()[0], 0)
+        self.assertFalse((self.target / "demo/more.md").exists())
+        self.assertTrue((self.target / "demo/SKILL.md").exists())
+        self.assertEqual(self.run_build("--check")[0], 0)
+
+    def test_rejects_a_replacement_that_matches_twice(self):
+        self.write("demo/more.md", "Same. Same.\n")
+        with mock.patch.object(self.build, "SPECIFIC", {"demo/more.md": [("Same.", "New.")]}):
+            with self.assertRaises(SystemExit) as caught:
+                self.run_build()
+        self.assertIn("found 2", str(caught.exception.code))
+
     def test_rejects_replacements_for_a_missing_file(self):
         with mock.patch.object(self.build, "SPECIFIC", {"demo/gone.md": [("a", "b")]}):
             with self.assertRaises(SystemExit) as caught:

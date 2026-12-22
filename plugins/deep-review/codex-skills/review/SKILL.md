@@ -291,7 +291,7 @@ Keep unresolved candidates and incomplete consequential checks in the report. Co
 
 **Coverage gaps:** normally Low, not automatically Medium because they concern the main behavior or survive a mutation. Medium is justified only by an explicit applicable repository test requirement, or a critical safety, security or data-integrity invariant whose realistic regression would have material consequences and otherwise go undetected. Name that requirement/invariant and explain why its missing coverage makes merging unsafe. Never assign High or Critical solely from hypothetical impact after mutating correct production code. State clearly when no production change is needed.
 
-**Blocking:** a finding is blocking when its verified facts and independent triage justify it as introduced by the change and at or above the "request changes" setting. Coverage-only findings must also satisfy the coverage-gap rule.
+**Blocking:** a finding is blocking when its verified facts and independent triage justify it as at or above the "request changes" setting and as either introduced by the change or an older defect that still counts against it (see *pre-existing* in stage 3). On a follow-up, the change is the whole PR, not only the new commits. Coverage-only findings must also satisfy the coverage-gap rule.
 - `medium` blocks on Critical, High and Medium;
 - `high` blocks on Critical and High.
 
@@ -317,10 +317,12 @@ Name it `deep-review-<PR number or branch>-<short head SHA>.md`. In comment mode
 1. **Fix every confirmed or supported finding, Low and Nit included.** If a finding needs a product, security or data decision the spec does not settle, write your recommendation, list it as blocked and move on.
    - Make small, local fixes yourself.
    - Use a fixer subagent only for a fix that spans several files or needs its own investigation. Give each fixer disjoint files, and tell it to:
-     - edit only those files, and stop and report if a fix needs another one;
+     - edit only those files, and if a fix needs another one, stop and report which file and why;
      - never stage, commit or push;
-     - run only the tests that cover its fix, once;
-     - write a regression test that fails before its fix, and would fail again if the fix were reverted;
+     - write a regression test that asserts the finding's consequence, fails before its fix, and would fail again if the fix were reverted;
+     - search the change and its siblings for the same pattern, fix it in its own files and report it anywhere else;
+     - run only the tests that cover its fix, once before the fix and once after;
+     - batch its reads, and keep code comments to the repository's style;
      - report, per finding, the files it changed, the test, the test's failing output before the fix and passing output after, and anything it did not do or verify. Every claim must rest on a tool result from its own session.
 2. **Test first.** For each finding, first add or adjust a regression test and watch it fail on the current code.
 3. **Fix the class, not the instance.** Search the change and its siblings for the same pattern and fix every occurrence.
@@ -328,7 +330,7 @@ Name it `deep-review-<PR number or branch>-<short head SHA>.md`. In comment mode
    - **Scope.** Compare `git status --porcelain` and `git diff --stat` with the files each fixer was assigned and the files you edited yourself. Revert any change to a file nobody was assigned. If a fixer reported that its fix needs another file, decide that yourself: assign the file and send the fix back, or fix it directly.
    - **Claims.** Every regression test a fixer reports must exist in the diff, and its report must show the test's failing output before the fix. A claim without tool output counts as not done.
    - **Tests.** Read what each new or changed regression test asserts. A test that would still pass without its fix, or that asserts nothing about the finding's consequence, doesn't count as a fix: send it back.
-5. **Review the fixes as a new change, once.** Once all fixes are in, size the fix diff as in stage 1 and run stages 2, 3 and 3b on it at that tier, with the lenses that apply. Lens F always applies. The failing output from before each fix already shows that its regression test can fail, so revert a fix in a disposable worktree and rerun the test only when that output is missing or the test changed afterwards. Give the finders the fixes triaged at MED or HIGH fix risk, and the callers and stored data those fixes touch, as pointers rather than suspicions. Fixes written in answer to review produced a large share of escaped defects. Run a second round only if this one found and fixed a High or Critical.
+5. **Review the fixes as a new change, once.** Once all fixes are in, size the fix diff as in stage 1 and run stages 2, 3 and 3b on it at that tier, with the lenses that apply. Lens F always applies. The failing output from before each fix already shows that its regression test can fail, so revert a fix in a disposable worktree and rerun the test only when that output is missing or the test changed afterwards. Tell the lens F finder which fixes have that output, so that it reverts only the others. Give the finders the fixes triaged at MED or HIGH fix risk, and the callers and stored data those fixes touch, as pointers rather than suspicions. Fixes written in answer to review produced a large share of escaped defects. Run a second round only if this one found and fixed a High or Critical.
 6. **Run the checks.** Run the narrowest checks that cover the changed behavior, plus lint, format and type checks for the touched files. Run them once on the final tree, not after each fix. Show the commands and their output. Don't run a full suite only to get a baseline.
 7. **Commit.** Commit in logical groups that match the repository's commit style. Don't push.
 
@@ -368,7 +370,7 @@ Then add one entry per finding, most severe first:
 After the findings, list:
 
 - pre-existing findings;
-- unresolved candidates and remaining intent questions, linked to open checks where they share a prerequisite;
+- unresolved candidates and open owner decisions, linked to open checks where they share a prerequisite;
 - refuted candidates, one line each with the reason;
 - skipped lenses, with the reason;
 - checks that were not run.
@@ -383,7 +385,7 @@ Keep each entry short. The report's length should come from the number of findin
 - **When to stop:** carry on from stage to stage without asking. Stop only when:
   - the target is ambiguous; or
   - the next step needs an action the mode does not authorize, such as pushing, posting comments in fix mode, rewriting history, or touching another contributor's uncommitted work.
-- **The user's own instructions** on how many finders or rounds to run, or whether to review the fix diff, take precedence over this file. Say in the report what they skipped.
+- **The user's own instructions** on how many finders or fix-review rounds to run, or whether to review the fix diff, take precedence over this file. With fewer finders than the tier sets, combine lenses instead of dropping any. Say in the report what those instructions changed.
 - **Repository rules** on worktrees, setup, tests and commits take precedence wherever they are more specific than this file.
 - **Before finishing,** check that:
   - every lens either ran or was skipped with a reason, and every consequential check has evidence or a stated gap;
