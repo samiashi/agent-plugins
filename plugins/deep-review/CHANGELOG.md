@@ -4,6 +4,12 @@ All notable changes to the deep-review plugin. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-22
+
+### Fixed
+
+- `/deep-review:setup` no longer overwrites a pre-pull-request block in `~/.claude/CLAUDE.md` that you have edited. It shows the difference and asks first.
+
 ## [1.3.0] - 2026-11-24
 
 ### Added

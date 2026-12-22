@@ -78,7 +78,7 @@ Tell the user three things:
 
 Ask whether Claude should always run a deep review in fix mode before raising a pull request for them.
 
-If yes, add or replace this block in `~/.claude/CLAUDE.md`. Create the file if it does not exist, and keep everything outside the markers unchanged:
+If yes, add this block to `~/.claude/CLAUDE.md`. Create the file if it does not exist, and keep everything outside the markers unchanged. If the block is already there and its text differs from this one, the user may have edited it: show the difference and ask before replacing it.
 
 ```
 <!-- deep-review:pre-pr -->
