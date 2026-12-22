@@ -89,7 +89,7 @@ The matrix lists every Python that upstream still supports, so add each new rele
 - ruff's `target-version`, and `requires-python`;
 - the guard and its message in each plugin script;
 - `tests/test_python_floor.py`;
-- the deep-review setup skill's check;
+- the version in the deep-review setup and auto skills;
 - the docs that state the floor: this file, AGENTS.md and the plugin README.
 
 ## Release

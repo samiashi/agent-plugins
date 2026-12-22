@@ -16,8 +16,8 @@ This repository is a public plugin marketplace, `samiashi-plugins`, for Claude C
 - **Names are permanent:** don't rename the marketplace or a plugin. The install id `<plugin>@samiashi-plugins` is in users' settings and data-folder paths, and a rename breaks every install.
 - **Generated Codex skills:** `plugins/*/codex-skills/` is generated from `skills/` by the plugin's `scripts/build_codex_skills.py`. Edit `skills/`, run `make codex-skills`, and commit both. Never edit `codex-skills/` by hand.
   - The build replaces Claude-only text with exact string matches. If you edit a sentence the build replaces, update the matching string in the build script too, or the build fails.
-  - The build also fails on Claude-only text it doesn't map, such as tool and agent names, and says what it found. Write those instructions in neutral terms.
-  - Claude Code fills in `${…}` variables only in `SKILL.md`, so keep them out of a skill's other files. The build enforces this.
+  - The build also fails on the Claude-only names in the script's `LEFTOVERS` pattern, and says what it found. Write those instructions in neutral terms. When a skill needs to avoid a name the pattern doesn't cover, add it there.
+  - Claude Code fills in `${…}` variables only in `SKILL.md`, so keep them out of a skill's other files. The build enforces this for the Markdown files it renders.
 - **Codex ignores `agents/*.md`:** an instruction a subagent must follow has to be in the skill text, which reaches Codex, as well as in the agent file.
 
 ## Code rules
@@ -31,7 +31,7 @@ This repository is a public plugin marketplace, `samiashi-plugins`, for Claude C
   - pass `${{ }}` values to scripts through `env`, not inline.
 
   zizmor and actionlint must stay clean.
-- **Dependencies:** keep every dependency on its latest major version, and only adopt a release at least 6 days after it was published. CI enforces this, including on versions a lockfile adds. When it blocks an upgrade, wait: don't shorten the window or add exclusions. Dependabot security updates fail that check by design; an admin merges those through the ruleset bypass.
+- **Dependencies:** keep every dependency on its latest major version, and only adopt a release at least 6 days after it was published. CI enforces the release age for the versions a lockfile adds and for `.nvmrc`; check the rest yourself. When it blocks an upgrade, wait: don't shorten the window or add exclusions. Dependabot security updates fail that check by design; an admin merges those through the ruleset bypass.
 - **Pins nothing updates for you:** Dependabot covers GitHub Actions, npm and uv only. Before you bump any other pin, or add or drop a Python version, follow [Maintain dependencies and pins](CONTRIBUTING.md#maintain-dependencies-and-pins).
 
 ## Check your work
