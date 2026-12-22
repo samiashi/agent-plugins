@@ -112,7 +112,8 @@ First public release.
 - `/deep-review:auto`, a scheduled pass over review requests and follow-ups.
 - `/deep-review:setup`.
 
-[Unreleased]: https://github.com/samiashi/agent-plugins/compare/deep-review--v1.3.0...HEAD
+[Unreleased]: https://github.com/samiashi/agent-plugins/compare/deep-review--v1.3.1...HEAD
+[1.3.1]: https://github.com/samiashi/agent-plugins/releases/tag/deep-review--v1.3.1
 [1.3.0]: https://github.com/samiashi/agent-plugins/releases/tag/deep-review--v1.3.0
 [1.2.3]: https://github.com/samiashi/agent-plugins/releases/tag/deep-review--v1.2.3
 [1.2.2]: https://github.com/samiashi/agent-plugins/releases/tag/deep-review--v1.2.2
