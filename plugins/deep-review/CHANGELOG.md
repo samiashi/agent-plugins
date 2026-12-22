@@ -4,6 +4,20 @@ All notable changes to the deep-review plugin. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-22
+
+### Changed
+
+- The review skill loads the rules for posting on a pull request only in comment mode. They moved to their own file, so fix and report runs start with about a third less text.
+- Your own instructions on how many finders or fix-review rounds to run, or whether to review the fix diff, take precedence over the skill. With fewer finders, lenses are combined instead of dropped. The report says what your instructions changed.
+- The fix-diff review no longer reverts a fix to prove its regression test can fail when the test's failing output from before the fix already shows it. It still does when that output is missing or the test changed afterwards.
+
+### Fixed
+
+- In Codex, fixer subagents now get the rules that Claude Code's fixers already had, such as never staging, committing or pushing, and fixing the same pattern in sibling code.
+- Fixers are told to run their tests once before the fix and once after. "Once" could be read as skipping one of the two results they must report.
+- A finding blocks when it is an older defect that the PR's ticket required fixing, or when a follow-up confirms it without new commits. The blocking rule could be read as covering neither.
+
 ## [1.3.1] - 2026-12-22
 
 ### Fixed
@@ -112,7 +126,8 @@ First public release.
 - `/deep-review:auto`, a scheduled pass over review requests and follow-ups.
 - `/deep-review:setup`.
 
-[Unreleased]: https://github.com/samiashi/agent-plugins/compare/deep-review--v1.3.1...HEAD
+[Unreleased]: https://github.com/samiashi/agent-plugins/compare/deep-review--v1.4.0...HEAD
+[1.4.0]: https://github.com/samiashi/agent-plugins/releases/tag/deep-review--v1.4.0
 [1.3.1]: https://github.com/samiashi/agent-plugins/releases/tag/deep-review--v1.3.1
 [1.3.0]: https://github.com/samiashi/agent-plugins/releases/tag/deep-review--v1.3.0
 [1.2.3]: https://github.com/samiashi/agent-plugins/releases/tag/deep-review--v1.2.3

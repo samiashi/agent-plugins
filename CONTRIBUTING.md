@@ -11,7 +11,8 @@ plugins/<name>/
   CHANGELOG.md                    one section per release
   skills/, agents/, scripts/ …    the plugin itself
 scripts/check_plugins.py          catalog, version and changelog checks; release helper
-tests/                            unit tests for the scripts
+scripts/check_release_age.py      release-age cooldown check
+tests/                            unit tests for the scripts, and the deep-review evaluation
 ```
 
 Agents working in this repository should also read [AGENTS.md](AGENTS.md).
@@ -46,7 +47,7 @@ If a plugin has `scripts/build_codex_skills.py`, its Codex skills are generated 
 make check
 ```
 
-CI runs the same checks on every pull request, plus actionlint. The unit tests run on every supported Python, 3.11 to 3.15. The checks are:
+CI runs the same checks on every pull request, and adds actionlint, zizmor's online audits, a check that every plugin script refuses Python 3.9 and 3.10 with a clear message, and the unit tests on every supported Python, 3.11 to 3.15. The checks are:
 
 - **Ruff:** lint and format.
 - **Plugin checks:**
@@ -62,6 +63,34 @@ CI runs the same checks on every pull request, plus actionlint. The unit tests r
 - **Claude Code validation:** `claude plugin validate`, run on the marketplace and on each plugin.
 - **Workflow security:** zizmor and actionlint.
 - **Unit tests,** including every plugin's real Codex build on each tested Python.
+
+## Maintain dependencies and pins
+
+Only adopt a release at least 6 days after it was published. The window is `COOLDOWN_DAYS` in `scripts/check_release_age.py`, and CI fails if any of these disagree with it:
+
+- Dependabot's `cooldown`;
+- `.npmrc` `min-release-age`;
+- uv's `exclude-newer`;
+- `.github/zizmor.yml`.
+
+Those settings only apply when a version is first resolved, and `npm ci` and `uv sync --locked` install whatever the lockfiles pin. So, on every pull request, `check_release_age.py` rejects any npm or uv version a lockfile adds, and any new `.nvmrc`, that was published within the window. Dependabot security updates skip the cooldown and fail that check; an admin merges those through the ruleset bypass.
+
+Dependabot covers GitHub Actions, npm and uv only. Bump these by hand, choosing the newest release that's at least 6 days old:
+
+- `.nvmrc`: an exact Node LTS version;
+- `.python-version`, and the Python matrix in `ci.yml` (see below);
+- the `runs-on` runner labels;
+- `UV_VERSION`;
+- `ACTIONLINT_VERSION` and `ACTIONLINT_SHA256`, from the release's checksums file. When you bump it, drop any label in `.github/actionlint.yaml` that the new release recognises.
+
+The matrix lists every Python that upstream still supports, so add each new release to it. When a version reaches end of life, raise the floor everywhere in one change:
+
+- the matrix, and the versions in CI's old-Python step;
+- ruff's `target-version`, and `requires-python`;
+- the guard and its message in each plugin script;
+- `tests/test_python_floor.py`;
+- the version in the deep-review setup and auto skills;
+- the docs that state the floor: this file, AGENTS.md and the plugin README.
 
 ## Release
 

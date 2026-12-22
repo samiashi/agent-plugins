@@ -1,6 +1,6 @@
 .PHONY: check lint test validate fix codex-skills
 
-check: lint test validate ## Run everything CI runs, except actionlint
+check: lint test validate ## Run the checks that work locally; CI adds more (see AGENTS.md)
 
 lint:
 	uv run --locked ruff check .

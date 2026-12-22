@@ -5,7 +5,8 @@ skills/ stays the source of truth. Codex resolves none of Claude Code's
 substitutions (${CLAUDE_PLUGIN_ROOT}, ${CLAUDE_PLUGIN_DATA}, ${user_config.*},
 $ARGUMENTS) and has none of its session tools, so each is rewritten here.
 Every replacement must match exactly once: an edit to skills/ that breaks one
-fails the build instead of shipping a half-ported skill.
+fails the build instead of shipping a half-ported skill. A skill's other Markdown
+files are rendered too, and generated files whose source is gone are removed.
 
     python3 scripts/build_codex_skills.py           # write codex-skills/
     python3 scripts/build_codex_skills.py --check   # fail if codex-skills/ is stale
@@ -52,10 +53,13 @@ COMMON = [
     (re.compile(r"\$\{CLAUDE_PLUGIN_DATA\}"), DATA_DIR),
 ]
 
-# (old, new): each old string must occur exactly once in its skill.
+# The skills Codex gets; setup is Claude-only.
+SKILLS = ("design", "review", "auto")
+
+# File -> (old, new) pairs: each old string must occur exactly once in that file.
 SPECIFIC = {
-    "design": [("disable-model-invocation: true\n", "")],
-    "review": [
+    "design/SKILL.md": [("disable-model-invocation: true\n", "")],
+    "review/SKILL.md": [
         (
             "Target and mode: $ARGUMENTS",
             "Target and mode: the target and mode given where this skill was invoked, for example `https://github.com/owner/repo/pull/12 comment`.",
@@ -79,15 +83,17 @@ SPECIFIC = {
             "**Reasoning effort.** Give finder subagents high reasoning effort, and verifier, triage and fixer subagents medium.",
         ),
         (
-            "or hand the threads to one `deep-review:verifier`",
-            "or hand the threads to one verifier subagent",
-        ),
-        (
             "Use a `deep-review:fixer` only for a fix",
             "Use a fixer subagent only for a fix",
         ),
     ],
-    "auto": [
+    "review/comment-mode.md": [
+        (
+            "or hand the threads to one `deep-review:verifier`",
+            "or hand the threads to one verifier subagent",
+        ),
+    ],
+    "auto/SKILL.md": [
         (
             "Runs from the scheduled task that /deep-review:setup creates, or when the user asks to run the pass now.",
             "Runs from the user's Codex automation, or when the user asks to run the pass now.",
@@ -107,8 +113,8 @@ SPECIFIC = {
             "If it can't, continue.",
         ),
         (
-            "Use the Skill tool to run `deep-review:review` with arguments `<url> comment`, and follow it to the end, including independent impact-based triage after verification and before posting.",
-            f"Read the deep-review review skill at `{PLUGIN_ROOT}/codex-skills/review/SKILL.md` and follow it to the end, with target `<url>` and mode `comment`, including independent impact-based triage after verification and before posting.",
+            "Use the Skill tool to run `deep-review:review` with arguments `<url> comment`, and follow it to the end.",
+            f"Read the deep-review review skill at `{PLUGIN_ROOT}/codex-skills/review/SKILL.md` and follow it to the end, with target `<url>` and mode `comment`.",
         ),
         (
             "Wait for subagents through their completion notifications. Do not use ScheduleWakeup; this pass should finish on its own.",
@@ -122,23 +128,32 @@ SPECIFIC = {
 }
 
 LEFTOVERS = re.compile(
-    r"\$\{|\$ARGUMENTS|ToolSearch|PushNotification|ScheduleWakeup|Skill tool|mcp__|deep-review:(?:review|setup|auto|finder|verifier|triager|fixer)|/config"
+    r"\$\{|\$ARGUMENTS|ToolSearch|PushNotification|ScheduleWakeup|AskUserQuestion|SendMessage|Skill tool|mcp__|deep-review:(?:design|review|setup|auto|finder|verifier|triager|fixer)|/config"
 )
 
 
+def sources() -> list[str]:
+    """Every Markdown file of the skills Codex gets, relative to skills/."""
+    return [path.relative_to(SOURCE).as_posix() for name in SKILLS for path in sorted((SOURCE / name).rglob("*.md"))]
+
+
 def render(name: str) -> str:
-    text = (SOURCE / name / "SKILL.md").read_text()
-    for old, new in SPECIFIC[name]:
+    text = (SOURCE / name).read_text()
+    is_skill = name.endswith("/SKILL.md")
+    if not is_skill and "${" in text:
+        sys.exit(f"{name}: Claude Code fills in ${{...}} variables only in SKILL.md; move that line there")
+    for old, new in SPECIFIC.get(name, []):
         count = text.count(old)
         if count != 1:
             sys.exit(f"{name}: expected one match, found {count}: {old[:70]!r}")
         text = text.replace(old, new)
     for pattern, new in COMMON:
         text = pattern.sub(new, text)
-    head, sep, body = text.partition("\n---\n")
-    if not sep:
-        sys.exit(f"{name}: no frontmatter")
-    text = head + sep + (PREAMBLE if name != "design" else "") + body
+    if is_skill:
+        head, sep, body = text.partition("\n---\n")
+        if not sep:
+            sys.exit(f"{name}: no frontmatter")
+        text = head + sep + (PREAMBLE if name != "design/SKILL.md" else "") + body
     leftover = sorted(set(LEFTOVERS.findall(text)))
     if leftover:
         sys.exit(f"{name}: Claude-only references remain: {leftover}")
@@ -150,7 +165,10 @@ def main() -> int:
     ap.add_argument("--check", action="store_true")
     check = ap.parse_args().check
     stale = []
-    outputs = {TARGET / name / "SKILL.md": render(name) for name in SPECIFIC}
+    names = sources()
+    if missing := sorted(set(SPECIFIC) - set(names)):
+        sys.exit(f"replacements for files that don't exist: {missing}")
+    outputs = {TARGET / name: render(name) for name in names}
     design_metadata = pathlib.Path("design/agents/openai.yaml")
     outputs[TARGET / design_metadata] = (SOURCE / design_metadata).read_text()
     for path, rendered in outputs.items():
@@ -160,6 +178,13 @@ def main() -> int:
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(rendered)
+    # A generated file whose source was renamed or deleted would keep shipping to Codex.
+    for path in sorted(TARGET.rglob("*")):
+        if path.is_file() and not path.name.startswith(".") and path not in outputs:
+            if check:
+                stale.append(str(path.relative_to(ROOT)))
+            else:
+                path.unlink()
     if stale:
         print("Stale, rerun scripts/build_codex_skills.py: " + ", ".join(stale))
         return 1

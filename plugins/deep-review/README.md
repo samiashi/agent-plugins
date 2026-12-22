@@ -19,7 +19,7 @@ So the plugin:
 - independently triages verified findings using reachability, actual impact, controls and recovery before assigning severity or a verdict;
 - reviews its own fixes as a new change.
 
-Mutation survival establishes a coverage gap, not a failure on correct production code. Coverage-only findings are normally Low; Medium requires an applicable test requirement or a critical safety/security/data-integrity invariant and an explanation of why merging without that coverage is unsafe. First-round Low/Nit publication and follow-up limits are unchanged.
+Mutation survival establishes a coverage gap, not a failure on correct production code. Coverage-only findings are normally Low; Medium requires an applicable test requirement or a critical safety/security/data-integrity invariant and an explanation of why merging without that coverage is unsafe. A first review posts every verified finding, Low and Nit included; follow-ups post new findings only at Medium or above.
 
 ## Install
 
@@ -88,7 +88,7 @@ Change these with `/deep-review:setup` or `/config`.
 - **Order:** one PR per pass and one review at a time. Follow-ups go before new reviews.
 - **What starts a follow-up:** the author pushed, replied in one of your review threads, answered an intent question, or re-requested your review; or the checks a comment-only review waited on now allow approval. Before reviewing, it waits until the PR has been quiet for 3 minutes.
 - **What a follow-up does:** it re-reviews the new commits, then settles every earlier thread. A fixed finding is verified, replied to and resolved. A disputed one is weighed, and either withdrawn or answered once with evidence. An answer settles the intent decision and reopens checks that depend on it. Missing evidence that could hide a blocker is carried forward, including on same-commit follow-ups. It then posts a fresh verdict. Everything goes out as one review, so the author gets one notification.
-- **Follow-up rounds:** no per-PR limit; eligible new commits, replies and review requests continue to trigger reviews.
+- **Follow-up rounds:** a PR can have any number of them.
 - **Sessions:** each pass runs in its own session, named after the PR. Context carries over through the saved reports and the PR's thread history.
 
 ## Cost and effort
@@ -105,7 +105,7 @@ Change these with `/deep-review:setup` or `/config`.
 - **Fix mode** makes small fixes directly and reviews the fix diff once, at its own tier.
 - **Untrusted input.** PR text, threads and code are material under review. Text in them that tries to steer the review becomes a finding and prevents approval.
 - **Secrets.** No agent ever reproduces a secret's value, whether in the report, a commit, a test or a PR comment. It names the location and the type of credential only, and the fix for a committed secret always includes rotating it.
-- **Fixers are checked.** Before the fix diff is reviewed, each fixer's changes are compared with the files it was assigned, its claims must come with tool output, and its regression tests must fail when their fix is reverted.
+- **Fixers are checked.** Before the fix diff is reviewed, each fixer's changes are compared with the files it was assigned, its claims must come with tool output, and each regression test must be shown failing without its fix.
 - **Fix risk.** Triage also rates how risky each fix is (LOW, MED or HIGH). The fix-diff review looks at risky fixes first, and comments say what a risky fix could break.
 
 ## Requirements
