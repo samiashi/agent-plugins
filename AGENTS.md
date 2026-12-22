@@ -16,7 +16,8 @@ This repository is a public plugin marketplace, `samiashi-plugins`, for Claude C
 - **Names are permanent:** don't rename the marketplace or a plugin. The install id `<plugin>@samiashi-plugins` is in users' settings and data-folder paths, and a rename breaks every install.
 - **Generated Codex skills:** `plugins/*/codex-skills/` is generated from `skills/` by the plugin's `scripts/build_codex_skills.py`. Edit `skills/`, run `make codex-skills`, and commit both. Never edit `codex-skills/` by hand.
   - The build replaces Claude-only text with exact string matches. If you edit a sentence the build replaces, update the matching string in the build script too, or the build fails.
-  - The build also rejects Claude-only text it doesn't already map. Examples are `deep-review:<role>` agent names, any `${…}` variable other than `${user_config.*}`, `ToolSearch`, `PushNotification`, `ScheduleWakeup`, `mcp__` tool names and `/config`. Write those instructions in neutral terms.
+  - The build also fails on Claude-only text it doesn't map, such as tool and agent names, and says what it found. Write those instructions in neutral terms.
+  - Claude Code fills in `${…}` variables only in `SKILL.md`, so keep them out of a skill's other files. The build enforces this.
 - **Codex ignores `agents/*.md`:** an instruction a subagent must follow has to be in the skill text, which reaches Codex, as well as in the agent file.
 
 ## Code rules
@@ -30,19 +31,8 @@ This repository is a public plugin marketplace, `samiashi-plugins`, for Claude C
   - pass `${{ }}` values to scripts through `env`, not inline.
 
   zizmor and actionlint must stay clean.
-- **Dependencies:** keep every dependency on its latest major version, and only adopt a release at least 6 days after it was published. The window is `COOLDOWN_DAYS` in `scripts/check_release_age.py`; CI fails if any of the following disagree with it:
-  - Dependabot's `cooldown`;
-  - `.npmrc` `min-release-age`;
-  - uv's `exclude-newer`;
-  - `.github/zizmor.yml`.
-
-  Those settings only apply when a version is first resolved, and `npm ci` and `uv sync --locked` install whatever the lockfiles pin. So, on every pull request, `check_release_age.py` rejects any npm or uv version a lockfile adds, and any new `.nvmrc`, that was published within the window. When the cooldown blocks an upgrade, wait. Don't shorten the window or add exclusions. Dependabot security updates skip the cooldown and fail that check; an admin merges those through the ruleset bypass.
-- **Pins nothing updates for you:** Dependabot covers GitHub Actions, npm and uv only. Bump these by hand, choosing the newest release that's at least 6 days old:
-  - `.nvmrc`: an exact Node LTS version, which CI age-checks;
-  - `.python-version`, and the Python matrix in `ci.yml`. The matrix lists every Python upstream still supports, so add each new release to it. When a version reaches end of life, raise the floor everywhere in one change: the matrix; ruff's `target-version` and `requires-python`; the guard and its message in each plugin script; the versions in CI's old-Python step and in `tests/test_python_floor.py`; the setup skill's check; and the docs that state the floor (this file, CONTRIBUTING.md and the plugin README);
-  - the `runs-on` runner labels;
-  - `UV_VERSION`;
-  - `ACTIONLINT_VERSION` and `ACTIONLINT_SHA256`, from the release's checksums file. When you bump it, drop any label in `.github/actionlint.yaml` that the new release recognises.
+- **Dependencies:** keep every dependency on its latest major version, and only adopt a release at least 6 days after it was published. CI enforces this, including on versions a lockfile adds. When it blocks an upgrade, wait: don't shorten the window or add exclusions. Dependabot security updates fail that check by design; an admin merges those through the ruleset bypass.
+- **Pins nothing updates for you:** Dependabot covers GitHub Actions, npm and uv only. Before you bump any other pin, or add or drop a Python version, follow [Maintain dependencies and pins](CONTRIBUTING.md#maintain-dependencies-and-pins).
 
 ## Check your work
 
@@ -53,6 +43,9 @@ make check
 This runs ruff, the plugin checks, the release-age check, zizmor, the unit tests and `claude plugin validate`, all against the committed `uv.lock`. CI also:
 - runs actionlint;
 - runs zizmor online, including its known-vulnerable-actions audit;
+- runs every plugin script on Python 3.9 and 3.10, to check that it refuses them with a clear message;
 - runs the unit tests on every supported Python, 3.11 to 3.15.
+
+When you change how deep-review finds defects, handles missing evidence or decides a verdict, also run the comparison in [tests/deep_review/review_quality](tests/deep_review/review_quality/README.md).
 
 Commit messages follow Conventional Commits, for example `feat(deep-review): …`, `fix: …`, `ci: …` or `docs: …`.
